@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-width=1.0">
+    <title>Enterprise PII Redactor</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Google Sans', Arial, sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            width: 800px;
+            max-width: 90%;
+        }
+
+        h1 {
+            color: #202124;
+            font-size: 24px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .subtitle {
+            color: #5f6368;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #3c4043;
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 16px;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: none;
+            box-sizing: border-box;
+            background: #f1f3f4;
+            transition: all 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #1a73e8;
+            background: white;
+            box-shadow: inset 0 0 0 1px #1a73e8;
+        }
+
+        #output {
+            background: #e8f0fe;
+            border: 1px dashed #1a73e8;
+            color: #1a73e8;
+        }
+
+        .button-bar {
+            margin-top: 24px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        button {
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            font-size: 14px;
+            font-weight: 500;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #1557b0;
+        }
+
+        button:disabled {
+            background-color: #9aa0a6;
+            cursor: not-allowed;
+        }
+
+        .redacted-tag {
+            background: #ea4335;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1ZM12 11.99H19C18.47 16.11 15.72 19.78 12 20.92V12H5V6.3L12 3.19V11.99Z" fill="#1a73e8"/>
+            </svg>
+            Data Privacy Agent (Preview)
+        </h1>
+        <div class="subtitle">Google Cloud Run & Gemini 2.5 Flash Hosted Interface</div>
+
+        <div class="grid">
+            <div class="input-group">
+                <label for="input">Raw Ingestion Stream</label>
+                <textarea id="input" placeholder="Paste customer transcript here...">Customer Jane Doe (janedoe123@gmail.com) called on Tuesday. Her credit card is stored on file, and her phone number is 555-123-4567. She wants a refund for the blender sent to 123 Main St, Springfield, IL 62701.</textarea>
+            </div>
+            
+            <div class="input-group">
+                <label for="output">Secure Output (Database Ready)</label>
+                <textarea id="output" readonly placeholder="Redacted text will appear here..."></textarea>
+            </div>
+        </div>
+
+        <div class="button-bar">
+            <button id="redactBtn" onclick="runRedaction()">Run Privacy Filter</button>
+        </div>
+    </div>
+
+    <script>
+        async function runRedaction() {
+            const input = document.getElementById('input').value;
+            const outputBox = document.getElementById('output');
+            const btn = document.getElementById('redactBtn');
+            
+            if(!input) return;
+
+            btn.disabled = true;
+            btn.innerText = "Processing via Model...";
+            outputBox.value = "";
+
+            try {
+                const response = await fetch(`/api/v1/redact`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({text: input})
+                });
+
+                const data = await response.json();
+                outputBox.value = data.redacted_text;
+            } catch (error) {
+                outputBox.value = "Error connecting to the Cloud Run Agent API.";
+                console.error(error);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Run Privacy Filter";
+            }
+        }
+    </script>
+</body>
+</html>
